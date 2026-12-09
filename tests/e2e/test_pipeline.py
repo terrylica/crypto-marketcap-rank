@@ -28,11 +28,10 @@ class TestFullPipeline:
     def test_load_query_export_pipeline(self, sample_db, temp_cache_dir):
         """Full pipeline: load → query → export."""
         # Mock the network layer
-        with patch(
-            "crypto_marketcap_rank.loader.CacheManager"
-        ) as mock_cache_cls, patch(
-            "crypto_marketcap_rank.loader.GitHubReleasesClient"
-        ) as mock_client_cls:
+        with (
+            patch("crypto_marketcap_rank.loader.CacheManager") as mock_cache_cls,
+            patch("crypto_marketcap_rank.loader.GitHubReleasesClient") as mock_client_cls,
+        ):
             # Setup mocks to return our sample database
             mock_cache = MagicMock()
             mock_cache.get_or_download.return_value = sample_db
@@ -80,11 +79,10 @@ class TestCacheIntegration:
 
     def test_cache_hit_skips_download(self, sample_db, temp_cache_dir):
         """Second load uses cached file."""
-        with patch(
-            "crypto_marketcap_rank.loader.CacheManager"
-        ) as mock_cache_cls, patch(
-            "crypto_marketcap_rank.loader.GitHubReleasesClient"
-        ) as mock_client_cls:
+        with (
+            patch("crypto_marketcap_rank.loader.CacheManager") as mock_cache_cls,
+            patch("crypto_marketcap_rank.loader.GitHubReleasesClient") as mock_client_cls,
+        ):
             mock_cache = MagicMock()
             mock_cache.get_or_download.return_value = sample_db
             mock_cache_cls.return_value = mock_cache
@@ -114,15 +112,12 @@ class TestErrorHandling:
         """Pipeline handles network errors."""
         from crypto_marketcap_rank.exceptions import DownloadError
 
-        with patch(
-            "crypto_marketcap_rank.loader.CacheManager"
-        ), patch(
-            "crypto_marketcap_rank.loader.GitHubReleasesClient"
-        ) as mock_client_cls:
+        with (
+            patch("crypto_marketcap_rank.loader.CacheManager"),
+            patch("crypto_marketcap_rank.loader.GitHubReleasesClient") as mock_client_cls,
+        ):
             mock_client = MagicMock()
-            mock_client.get_latest_release.side_effect = DownloadError(
-                "Network error"
-            )
+            mock_client.get_latest_release.side_effect = DownloadError("Network error")
             mock_client_cls.return_value = mock_client
 
             with pytest.raises(DownloadError):

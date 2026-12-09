@@ -21,8 +21,8 @@
 ║  │  ├─────────────────┤  ├─────────────────┤  ├─────────────────┤      │  ║
 ║  │  │ push main/beta  │  │ 6:00 AM UTC     │  │ every 6 hours   │      │  ║
 ║  │  │ • npm install   │  │ • uv run main.py│  │ • Check status  │      │  ║
-║  │  │ • npm audit     │  │ • Build DuckDB  │  │ • Pushover alert│      │  ║
-║  │  │ • sem-release   │  │ • gh release    │  │ • Doppler keys  │      │  ║
+║  │  │ • npm audit     │  │ • Build DuckDB  │  │ • Record outcome│      │  ║
+║  │  │ • sem-release   │  │ • gh release    │  │ • Page on change│      │  ║
 ║  │  │       │         │  │       │         │  └─────────────────┘      │  ║
 ║  │  │       ▼         │  │       ▼         │                           │  ║
 ║  │  │  vX.Y.Z tags    │  │ daily-YYYY-MM-DD│   test-pushover.yml       │  ║
@@ -87,7 +87,7 @@ crypto-marketcap-rank/
 ├── .github/workflows/           # CI/CD automation (4 workflows)
 │   ├── daily-collection.yml     # Daily collection + release (6:00 AM UTC)
 │   ├── release.yml              # Semantic versioning (on push to main/beta)
-│   ├── monitor-collection.yml   # Pushover notifications (every 6h)
+│   ├── monitor-collection.yml   # Records every outcome; pages on change (ADR-0010)
 │   └── test-pushover.yml        # Manual notification testing
 │
 ├── src/                         # Production code
@@ -202,8 +202,9 @@ Note:   Parquet built locally but NOT uploaded as release asset
 
 ```
 Trigger: workflow_run (after daily-collection) + cron every 6h
-Steps:  Check status → Fetch Doppler secrets → Send Pushover notification
-Output: HIGH priority alert on failure, silent on success
+Steps:  .github/scripts/report_run.py (ADR-0010)
+Output: a record in the owner's records store for every outcome; Pushover only
+        for a failure that changes the state (priority 1) and the paired recovery
 ```
 
 ### 4. test-pushover.yml (Testing)

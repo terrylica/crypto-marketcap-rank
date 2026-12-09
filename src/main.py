@@ -3,7 +3,7 @@
 # dependencies = [
 #   "requests>=2.31.0",
 #   "python-dateutil>=2.8.0",
-#   "duckdb>=1.0.0",
+#   "duckdb>=1.5.0",
 #   "pyarrow>=15.0.0",
 #   "pandas>=2.0.0",
 # ]
@@ -49,14 +49,14 @@ def main(date: str | None = None):
         BuildError: If database building fails.
     """
     if date is None:
-        date = datetime.now().strftime('%Y-%m-%d')
+        date = datetime.now().strftime("%Y-%m-%d")
 
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
     print("Crypto Market Cap Rankings - Daily Collection")
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
     print(f"Date: {date}")
     print(f"Start time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"{'='*80}\n")
+    print(f"{'=' * 80}\n")
 
     # Step 1: Collect data
     print("STEP 1: Data Collection")
@@ -83,7 +83,7 @@ def main(date: str | None = None):
         duckdb_builder = DuckDBBuilder()
         duckdb_file = duckdb_builder.build(raw_file)
         duckdb_builder.validate(duckdb_file)
-        built_files['duckdb'] = duckdb_file
+        built_files["duckdb"] = duckdb_file
         print(f"✅ DuckDB complete: {duckdb_file}")
 
     except BuildError as e:
@@ -91,16 +91,16 @@ def main(date: str | None = None):
         sys.exit(1)
 
     # Step 3: Summary
-    print(f"\n{'='*80}")
+    print(f"\n{'=' * 80}")
     print("✅ Pipeline Complete!")
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
     print(f"Date: {date}")
     print(f"End time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("\nOutput files:")
     print(f"  Raw JSON:  {raw_file}")
-    print(f"  DuckDB:    {built_files['duckdb']} ({built_files['duckdb'].stat().st_size / (1024*1024):.1f} MB)")
+    print(f"  DuckDB:    {built_files['duckdb']} ({built_files['duckdb'].stat().st_size / (1024 * 1024):.1f} MB)")
     print("\nNote: Use DuckDBBuilder.export_parquet() to export Parquet on-demand")
-    print(f"{'='*80}\n")
+    print(f"{'=' * 80}\n")
 
 
 if __name__ == "__main__":
@@ -115,5 +115,6 @@ if __name__ == "__main__":
     except (CollectionError, BuildError, OSError, ValueError, RuntimeError) as e:
         print(f"\n\n❌ Pipeline failed with error: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)

@@ -49,9 +49,7 @@ class TestValidateArrowTable:
         # Create table with duplicate coin_id on same date
         table = pa.table(
             {
-                "date": pa.array(
-                    [date(2025, 1, 15), date(2025, 1, 15)], type=pa.date32()
-                ),
+                "date": pa.array([date(2025, 1, 15), date(2025, 1, 15)], type=pa.date32()),
                 "rank": pa.array([1, 2], type=pa.int64()),
                 "coin_id": pa.array(["bitcoin", "bitcoin"]),  # Duplicate!
                 "symbol": pa.array(["btc", "btc"]),
@@ -150,9 +148,7 @@ class TestValidationRules:
         """Rule 2: Duplicate detection - no duplicate (date, coin_id) pairs."""
         table = pa.table(
             {
-                "date": pa.array(
-                    [date(2025, 1, 15), date(2025, 1, 15)], type=pa.date32()
-                ),
+                "date": pa.array([date(2025, 1, 15), date(2025, 1, 15)], type=pa.date32()),
                 "rank": pa.array([1, 2], type=pa.int64()),
                 "coin_id": pa.array(["bitcoin", "bitcoin"]),  # Duplicate coin_id!
                 "symbol": pa.array(["btc", "btc"]),

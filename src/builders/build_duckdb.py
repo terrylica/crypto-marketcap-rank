@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # dependencies = [
-#   "duckdb>=1.0.0",
+#   "duckdb>=1.5.0",
 #   "pyarrow>=15.0.0",
 # ]
 # ///
@@ -34,6 +34,16 @@ import pyarrow as pa
 from validators import validate_arrow_table
 
 from .base_builder import BuildError, DatabaseBuilder
+
+
+def _scalar(con: duckdb.DuckDBPyConnection, sql: str):
+    """Return the single value of a one-row query, draining its result.
+
+    DuckDB 2.0 streams con.execute() results: after fetchone() the result stays
+    open and a later con.sql() on the same connection raises
+    ResourceInUseException. fetchall() reads the result to its end.
+    """
+    return con.execute(sql).fetchall()[0][0]
 
 
 class DuckDBBuilder(DatabaseBuilder):
@@ -257,14 +267,16 @@ class DuckDBBuilder(DatabaseBuilder):
                 raise BuildError("Table 'rankings' not found in database")
 
             # Check row count
-            row_count = con.execute("SELECT COUNT(*) FROM rankings").fetchone()[0]
+            row_count = _scalar(con, "SELECT COUNT(*) FROM rankings")
             print(f"  Row count: {row_count}")
             if row_count == 0:
                 raise BuildError("Database is empty")
 
-            # Convert DuckDB table to Arrow for comprehensive validation
+            # Convert DuckDB table to Arrow for comprehensive validation.
+            # Relational path: con.sql(...).to_arrow_table() (DuckDB >= 1.5).
+            # DuckDB 2.0 removed fetch_arrow_table() from con.execute() results.
             print("  Reading table for validation...")
-            arrow_table = con.execute("SELECT * FROM rankings").fetch_arrow_table()
+            arrow_table = con.sql("SELECT * FROM rankings").to_arrow_table()
 
             # Comprehensive validation using shared validator
             errors = validate_arrow_table(arrow_table)
@@ -273,8 +285,8 @@ class DuckDBBuilder(DatabaseBuilder):
                 raise BuildError(f"Validation failed with {len(errors)} error(s):\n{error_messages}")
 
             # Print summary
-            min_rank = con.execute("SELECT MIN(rank) FROM rankings").fetchone()[0]
-            max_rank = con.execute("SELECT MAX(rank) FROM rankings").fetchone()[0]
+            min_rank = _scalar(con, "SELECT MIN(rank) FROM rankings")
+            max_rank = _scalar(con, "SELECT MAX(rank) FROM rankings")
             print(f"  Rank range: {min_rank} to {max_rank}")
 
             con.close()

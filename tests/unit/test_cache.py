@@ -73,9 +73,7 @@ class TestCacheManagerInit:
 class TestCacheManagerGetOrDownload:
     """Test get_or_download functionality."""
 
-    def test_cache_hit_returns_cached_file(
-        self, cache_manager, release_info, temp_cache_dir
-    ):
+    def test_cache_hit_returns_cached_file(self, cache_manager, release_info, temp_cache_dir):
         """Cache hit returns cached file path."""
         # Create cached file
         cached_file = temp_cache_dir / release_info.asset_name
@@ -94,13 +92,9 @@ class TestCacheManagerGetOrDownload:
 
         assert result == cached_file
 
-    def test_cache_miss_downloads_file(
-        self, cache_manager, release_info, temp_cache_dir
-    ):
+    def test_cache_miss_downloads_file(self, cache_manager, release_info, temp_cache_dir):
         """Cache miss triggers download."""
-        with patch(
-            "crypto_marketcap_rank.cache.GitHubReleasesClient"
-        ) as mock_client_class:
+        with patch("crypto_marketcap_rank.cache.GitHubReleasesClient") as mock_client_class:
             mock_client = MagicMock()
             mock_client_class.return_value = mock_client
 
@@ -116,9 +110,7 @@ class TestCacheManagerGetOrDownload:
             assert result.exists()
             mock_client.download_asset.assert_called_once()
 
-    def test_force_refresh_redownloads(
-        self, cache_manager, release_info, temp_cache_dir
-    ):
+    def test_force_refresh_redownloads(self, cache_manager, release_info, temp_cache_dir):
         """force_refresh=True redownloads even if cached."""
         # Create cached file
         cached_file = temp_cache_dir / release_info.asset_name
@@ -133,9 +125,7 @@ class TestCacheManagerGetOrDownload:
             "tag": release_info.tag,
         }
 
-        with patch(
-            "crypto_marketcap_rank.cache.GitHubReleasesClient"
-        ) as mock_client_class:
+        with patch("crypto_marketcap_rank.cache.GitHubReleasesClient") as mock_client_class:
             mock_client = MagicMock()
             mock_client_class.return_value = mock_client
 
@@ -149,9 +139,7 @@ class TestCacheManagerGetOrDownload:
 
             mock_client.download_asset.assert_called_once()
 
-    def test_expired_cache_redownloads(
-        self, cache_manager, release_info, temp_cache_dir
-    ):
+    def test_expired_cache_redownloads(self, cache_manager, release_info, temp_cache_dir):
         """Expired cache (>7 days) triggers redownload."""
         # Create cached file
         cached_file = temp_cache_dir / release_info.asset_name
@@ -167,9 +155,7 @@ class TestCacheManagerGetOrDownload:
             "tag": release_info.tag,
         }
 
-        with patch(
-            "crypto_marketcap_rank.cache.GitHubReleasesClient"
-        ) as mock_client_class:
+        with patch("crypto_marketcap_rank.cache.GitHubReleasesClient") as mock_client_class:
             mock_client = MagicMock()
             mock_client_class.return_value = mock_client
 
@@ -187,9 +173,7 @@ class TestCacheManagerGetOrDownload:
 class TestCacheManagerInvalidate:
     """Test cache invalidation."""
 
-    def test_invalidate_specific_release(
-        self, cache_manager, release_info, temp_cache_dir
-    ):
+    def test_invalidate_specific_release(self, cache_manager, release_info, temp_cache_dir):
         """Invalidate removes specific release from cache."""
         # Create cached file
         cached_file = temp_cache_dir / release_info.asset_name

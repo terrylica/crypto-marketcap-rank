@@ -23,6 +23,7 @@ from typing import Optional
 @dataclass
 class RateLimitConfig:
     """Rate limit configuration."""
+
     calls_per_minute: int = 30
     calls_per_month: int = 10_000
     warn_threshold: float = 0.8  # Warn at 80% usage
@@ -31,6 +32,7 @@ class RateLimitConfig:
 @dataclass
 class RateLimitMetrics:
     """Rate limit usage metrics."""
+
     minute_calls: list = field(default_factory=list)  # (timestamp, count) tuples
     monthly_calls: int = 0
     month_start: Optional[datetime] = None
@@ -49,6 +51,7 @@ class RateLimitMetrics:
 
 class RateLimitError(Exception):
     """Raised when rate limit is exceeded."""
+
     pass
 
 
@@ -92,9 +95,7 @@ class RateLimiter:
         self.metrics.reset_if_new_month()
 
         if self.metrics.monthly_calls >= self.config.calls_per_month:
-            raise RateLimitError(
-                f"Monthly quota exceeded: {self.metrics.monthly_calls}/{self.config.calls_per_month}"
-            )
+            raise RateLimitError(f"Monthly quota exceeded: {self.metrics.monthly_calls}/{self.config.calls_per_month}")
 
         # Check minute limit (can wait)
         now = time.time()
@@ -104,9 +105,7 @@ class RateLimiter:
 
         if current_minute_calls >= self.config.calls_per_minute:
             if not wait:
-                raise RateLimitError(
-                    f"Minute limit exceeded: {current_minute_calls}/{self.config.calls_per_minute}"
-                )
+                raise RateLimitError(f"Minute limit exceeded: {current_minute_calls}/{self.config.calls_per_minute}")
 
             # Calculate wait time until oldest call expires
             oldest_call = self.metrics.minute_calls[0]
@@ -127,8 +126,10 @@ class RateLimiter:
         monthly_pct = self.metrics.monthly_calls / self.config.calls_per_month
         if monthly_pct >= self.config.warn_threshold and monthly_pct < self.config.warn_threshold + 0.01:
             # Log warning only once when crossing threshold
-            print(f"⚠️  Rate limit warning: {self.metrics.monthly_calls}/{self.config.calls_per_month} "
-                  f"monthly calls used ({monthly_pct*100:.1f}%)")
+            print(
+                f"⚠️  Rate limit warning: {self.metrics.monthly_calls}/{self.config.calls_per_month} "
+                f"monthly calls used ({monthly_pct * 100:.1f}%)"
+            )
 
     def _cleanup_old_calls(self, now: float) -> None:
         """Remove calls older than 60 seconds from tracking."""
@@ -157,7 +158,7 @@ class RateLimiter:
             "minute_calls": minute_calls,
             "minute_limit": self.config.calls_per_minute,
             "minute_pct": minute_pct,
-            "month_start": self.metrics.month_start.isoformat() if self.metrics.month_start else None
+            "month_start": self.metrics.month_start.isoformat() if self.metrics.month_start else None,
         }
 
 
@@ -166,13 +167,12 @@ if __name__ == "__main__":
     limiter = RateLimiter()
 
     print("Testing rate limiter...")
-    print(f"Config: {limiter.config.calls_per_minute} calls/min, "
-          f"{limiter.config.calls_per_month} calls/month")
+    print(f"Config: {limiter.config.calls_per_minute} calls/min, {limiter.config.calls_per_month} calls/month")
 
     # Simulate 5 rapid calls
     for i in range(5):
         limiter.acquire()
-        print(f"Call {i+1} acquired")
+        print(f"Call {i + 1} acquired")
 
     metrics = limiter.get_metrics()
     print(f"\nMetrics: {metrics}")

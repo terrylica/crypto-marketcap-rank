@@ -12,23 +12,23 @@ language: 'python'
 
 tasks:
   fmt:
-    script: 'uv run --extra dev ruff format src/ tests/'
+    script: 'uv run --extra dev ruff format src/ tests/ .github/scripts/'
     options: { cache: false }
   fmt-check:
-    script: 'uv run --extra dev ruff format --check src/ tests/'
-    inputs: ['src/**/*', 'tests/**/*', 'pyproject.toml']
+    script: 'uv run --extra dev ruff format --check src/ tests/ .github/scripts/'
+    inputs: ['src/**/*', 'tests/**/*', '.github/scripts/**/*', 'pyproject.toml']
   lint:
-    script: 'uv run --extra dev ruff check src/ tests/'
-    inputs: ['src/**/*', 'tests/**/*', 'pyproject.toml']
+    script: 'uv run --extra dev ruff check src/ tests/ .github/scripts/'
+    inputs: ['src/**/*', 'tests/**/*', '.github/scripts/**/*', 'pyproject.toml']
   lint-fix:
-    script: 'uv run --extra dev ruff check --fix src/ tests/'
+    script: 'uv run --extra dev ruff check --fix src/ tests/ .github/scripts/'
     options: { cache: false }
   test:
     script: 'uv run --extra dev pytest tests/unit/ -v'
-    inputs: ['src/**/*', 'tests/**/*', 'pyproject.toml', 'uv.lock']
+    inputs: ['src/**/*', 'tests/**/*', '.github/scripts/**/*', 'pyproject.toml', 'uv.lock']
   test-integration:
     script: 'uv run --extra dev pytest tests/integration/ -v'
-    inputs: ['src/**/*', 'tests/**/*', 'pyproject.toml', 'uv.lock']
+    inputs: ['src/**/*', 'tests/**/*', '.github/scripts/**/*', 'pyproject.toml', 'uv.lock']
   check:
     deps: ['~:fmt-check', '~:lint', '~:test', '~:test-integration']
     script: "echo 'cmr:check passed'"

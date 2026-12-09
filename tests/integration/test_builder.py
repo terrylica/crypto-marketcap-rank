@@ -21,9 +21,7 @@ from builders.build_duckdb import DuckDBBuilder
 @pytest.fixture
 def raw_json_file(sample_coins):
     """Create a raw JSON file matching collector output format."""
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".json", delete=False
-    ) as f:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
         data = {
             "coins": sample_coins,
             "metadata": {
@@ -98,16 +96,12 @@ class TestDuckDBBuilderBuild:
         assert "idx_rank" in index_names
         assert "idx_coin_id" in index_names
 
-    def test_build_database_has_correct_data(
-        self, builder, raw_json_file, sample_coins
-    ):
+    def test_build_database_has_correct_data(self, builder, raw_json_file, sample_coins):
         """Built database contains correct data."""
         db_path = builder.build(raw_json_file)
 
         con = duckdb.connect(str(db_path), read_only=True)
-        rows = con.execute(
-            "SELECT coin_id, symbol, rank FROM rankings ORDER BY rank"
-        ).fetchall()
+        rows = con.execute("SELECT coin_id, symbol, rank FROM rankings ORDER BY rank").fetchall()
         con.close()
 
         assert len(rows) == len(sample_coins)
@@ -135,9 +129,7 @@ class TestDuckDBBuilderExportParquet:
         parquet_file = output_dir / "rankings.parquet"
         assert parquet_file.exists()
 
-    def test_export_parquet_partitioned(
-        self, builder, raw_json_file, temp_cache_dir
-    ):
+    def test_export_parquet_partitioned(self, builder, raw_json_file, temp_cache_dir):
         """Export to partitioned Parquet files."""
         db_path = builder.build(raw_json_file)
         output_dir = temp_cache_dir / "parquet_partitioned"
