@@ -3,7 +3,7 @@
 # dependencies = [
 #   "requests>=2.31.0",
 #   "python-dateutil>=2.8.0",
-#   "duckdb>=1.0.0",
+#   "duckdb>=1.5.0",
 #   "pyarrow>=15.0.0",
 #   "pandas>=2.0.0",
 # ]

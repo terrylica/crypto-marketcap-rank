@@ -2,7 +2,7 @@
 # /// script
 # dependencies = [
 #   "requests>=2.31.0",
-#   "duckdb>=1.0.0",
+#   "duckdb>=1.5.0",
 #   "pyarrow>=15.0.0",
 # ]
 # ///
