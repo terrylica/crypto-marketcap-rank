@@ -31,26 +31,26 @@ from typing import Dict, List, Optional
 import requests
 
 # Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
 class CollectionError(Exception):
     """Raised when collection fails after all retries."""
+
     pass
 
 
 class RateLimitError(Exception):
     """Raised when rate limit exceeded and cannot proceed."""
+
     pass
 
 
 @dataclass
 class CollectionMetrics:
     """Metrics for observability."""
+
     total_api_calls: int = 0
     total_coins_fetched: int = 0
     failed_requests: int = 0
@@ -90,7 +90,7 @@ class CoinGeckoCollector:
             api_key: CoinGecko Demo API key (optional, from env COINGECKO_API_KEY)
             output_dir: Directory to save raw JSON responses
         """
-        self.api_key = api_key or os.getenv('COINGECKO_API_KEY')
+        self.api_key = api_key or os.getenv("COINGECKO_API_KEY")
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -117,7 +117,7 @@ class CoinGeckoCollector:
             RateLimitError: If rate limit exceeded beyond recovery
         """
         if date is None:
-            date = datetime.now().strftime('%Y-%m-%d')
+            date = datetime.now().strftime("%Y-%m-%d")
 
         logger.info(f"Starting collection for date: {date}")
         self.metrics.start_time = time.time()
@@ -143,8 +143,10 @@ class CoinGeckoCollector:
                 if current_time - last_log_time > 30:
                     elapsed = current_time - self.metrics.start_time
                     progress_pct = (page / pages_needed) * 100 if pages_needed > 0 else 0
-                    logger.info(f"Progress: Page {page}/{pages_needed} ({progress_pct:.1f}%) - "
-                              f"{len(all_coins)} coins - {elapsed/60:.1f}min elapsed")
+                    logger.info(
+                        f"Progress: Page {page}/{pages_needed} ({progress_pct:.1f}%) - "
+                        f"{len(all_coins)} coins - {elapsed / 60:.1f}min elapsed"
+                    )
                     last_log_time = current_time
 
                 # Fetch page
@@ -157,7 +159,7 @@ class CoinGeckoCollector:
 
                 # Deduplicate: only add coins we haven't seen before
                 for coin in coins:
-                    coin_id = coin.get('id')
+                    coin_id = coin.get("id")
                     if coin_id and coin_id not in seen_coin_ids:
                         all_coins.append(coin)
                         seen_coin_ids.add(coin_id)
@@ -221,16 +223,16 @@ class CoinGeckoCollector:
         """
         url = f"{self.BASE_URL}/coins/markets"
         params = {
-            'vs_currency': 'usd',
-            'order': 'market_cap_desc',
-            'per_page': self.COINS_PER_PAGE,
-            'page': page,
-            'sparkline': 'false',
-            'price_change_percentage': '24h'
+            "vs_currency": "usd",
+            "order": "market_cap_desc",
+            "per_page": self.COINS_PER_PAGE,
+            "page": page,
+            "sparkline": "false",
+            "price_change_percentage": "24h",
         }
 
         if self.api_key:
-            params['x_cg_demo_api_key'] = self.api_key
+            params["x_cg_demo_api_key"] = self.api_key
 
         for attempt in range(retries):
             try:
@@ -260,23 +262,20 @@ class CoinGeckoCollector:
                 self.metrics.failed_requests += 1
 
                 if attempt < retries - 1:
-                    wait = 2 ** attempt  # Exponential backoff
+                    wait = 2**attempt  # Exponential backoff
                     logger.info(f"Retrying in {wait}s...")
                     time.sleep(wait)
                     continue
 
                 # All retries exhausted
-                raise CollectionError(
-                    f"Failed after {retries} attempts. "
-                    f"Last status: {response.status_code}"
-                )
+                raise CollectionError(f"Failed after {retries} attempts. Last status: {response.status_code}")
 
             except requests.RequestException as e:
                 logger.warning(f"Request exception: {e}")
                 self.metrics.failed_requests += 1
 
                 if attempt < retries - 1:
-                    wait = 2 ** attempt
+                    wait = 2**attempt
                     logger.info(f"Retrying in {wait}s...")
                     time.sleep(wait)
                     continue
@@ -308,12 +307,12 @@ class CoinGeckoCollector:
                 "collection_timestamp": timestamp,
                 "total_coins": len(coins),
                 "api_calls": self.metrics.total_api_calls,
-                "duration_seconds": self.metrics.duration_seconds
+                "duration_seconds": self.metrics.duration_seconds,
             },
-            "coins": coins
+            "coins": coins,
         }
 
-        with open(filepath, 'w') as f:
+        with open(filepath, "w") as f:
             json.dump(data, f, indent=2)
 
         logger.info(f"Saved raw data: {filepath} ({filepath.stat().st_size / 1024:.1f} KB)")
@@ -332,15 +331,15 @@ def main():
         # Run collection
         output_file = collector.collect_all_coins(date=date)
 
-        print(f"\n{'='*80}")
+        print(f"\n{'=' * 80}")
         print("✅ Collection successful!")
-        print(f"{'='*80}")
+        print(f"{'=' * 80}")
         print(f"  Date: {date or datetime.now().strftime('%Y-%m-%d')}")
         print(f"  Coins collected: {collector.metrics.total_coins_fetched}")
         print(f"  API calls: {collector.metrics.total_api_calls}")
         print(f"  Duration: {collector.metrics.duration_seconds:.1f}s")
         print(f"  Output: {output_file}")
-        print(f"{'='*80}")
+        print(f"{'=' * 80}")
 
     except (CollectionError, RateLimitError) as e:
         logger.error(f"Collection failed: {e}")

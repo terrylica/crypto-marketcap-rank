@@ -206,6 +206,7 @@ def get_data_availability() -> dict:
 def _next_day(d: date) -> date:
     """Get next day, handling month/year boundaries."""
     from datetime import timedelta
+
     return d + timedelta(days=1)
 
 

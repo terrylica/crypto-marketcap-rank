@@ -24,6 +24,7 @@ from typing import Any, Dict, Optional
 @dataclass
 class Checkpoint:
     """Collection checkpoint state."""
+
     date: str
     last_page: int
     total_coins_collected: int
@@ -34,6 +35,7 @@ class Checkpoint:
 
 class CheckpointError(Exception):
     """Raised when checkpoint operations fail."""
+
     pass
 
 
@@ -101,15 +103,17 @@ class CheckpointManager:
             tmp_filepath = self.checkpoint_dir / f"{filename}.tmp"
 
             # Write to temp file first
-            with open(tmp_filepath, 'w') as f:
+            with open(tmp_filepath, "w") as f:
                 json.dump(asdict(checkpoint), f, indent=2)
 
             # Atomic rename
             tmp_filepath.replace(filepath)
 
             print(f"✓ Checkpoint saved: {filepath}")
-            print(f"  Page: {checkpoint.last_page}, Coins: {checkpoint.total_coins_collected}, "
-                  f"API calls: {checkpoint.api_calls_used}")
+            print(
+                f"  Page: {checkpoint.last_page}, Coins: {checkpoint.total_coins_collected}, "
+                f"API calls: {checkpoint.api_calls_used}"
+            )
 
             return filepath
 
@@ -137,12 +141,11 @@ class CheckpointManager:
             return None
 
         try:
-            with open(filepath, 'r') as f:
+            with open(filepath, "r") as f:
                 data = json.load(f)
 
             # Validate required fields
-            required_fields = ["date", "last_page", "total_coins_collected",
-                             "checkpoint_time", "api_calls_used"]
+            required_fields = ["date", "last_page", "total_coins_collected", "checkpoint_time", "api_calls_used"]
             missing = [f for f in required_fields if f not in data]
             if missing:
                 raise CheckpointError(f"Checkpoint missing required fields: {missing}")
@@ -161,12 +164,14 @@ class CheckpointManager:
                 total_coins_collected=data["total_coins_collected"],
                 checkpoint_time=data["checkpoint_time"],
                 api_calls_used=data["api_calls_used"],
-                metadata=data.get("metadata", {})
+                metadata=data.get("metadata", {}),
             )
 
             print(f"✓ Checkpoint restored: {filepath}")
-            print(f"  Page: {checkpoint.last_page}, Coins: {checkpoint.total_coins_collected}, "
-                  f"API calls: {checkpoint.api_calls_used}")
+            print(
+                f"  Page: {checkpoint.last_page}, Coins: {checkpoint.total_coins_collected}, "
+                f"API calls: {checkpoint.api_calls_used}"
+            )
 
             return checkpoint
 
@@ -224,7 +229,7 @@ if __name__ == "__main__":
         total_coins_collected=12500,
         checkpoint_time=datetime.now().isoformat(),
         api_calls_used=50,
-        metadata={"status": "test"}
+        metadata={"status": "test"},
     )
 
     # Save

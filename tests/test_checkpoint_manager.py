@@ -26,7 +26,7 @@ def test_checkpoint_save_restore():
             total_coins_collected=12500,
             checkpoint_time=datetime.now().isoformat(),
             api_calls_used=50,
-            metadata={"status": "test"}
+            metadata={"status": "test"},
         )
 
         # Save
@@ -63,7 +63,7 @@ def test_checkpoint_delete():
             total_coins_collected=2500,
             checkpoint_time=datetime.now().isoformat(),
             api_calls_used=10,
-            metadata={}
+            metadata={},
         )
         manager.save(checkpoint)
 
@@ -94,7 +94,7 @@ def test_checkpoint_list():
                 total_coins_collected=250,
                 checkpoint_time=datetime.now().isoformat(),
                 api_calls_used=1,
-                metadata={}
+                metadata={},
             )
             manager.save(checkpoint)
 

@@ -91,9 +91,7 @@ class RankingsDatabase:
         Returns:
             DataFrame with coins in the specified rank range.
         """
-        return self.query(
-            f"SELECT * FROM rankings WHERE rank BETWEEN {min_rank} AND {max_rank} ORDER BY rank"
-        )
+        return self.query(f"SELECT * FROM rankings WHERE rank BETWEEN {min_rank} AND {max_rank} ORDER BY rank")
 
     def export_parquet(
         self,
