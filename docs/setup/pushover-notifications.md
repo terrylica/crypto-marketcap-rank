@@ -1,18 +1,21 @@
 # Pushover Notifications Setup
 
-**Last Updated**: 2025-12-03 (Migrated to dedicated Doppler project)
+**Last Updated**: 2026-12-09 (records for success, Pushover for failures and recoveries)
 
-**ADR**: [Pushover Doppler Integration](/docs/adr/2025-12-03-pushover-doppler-integration.md)
+**ADR**: [Pushover Doppler Integration](/docs/adr/2025-12-03-pushover-doppler-integration.md), amended by [ADR-0010](/docs/architecture/decisions/0010-records-for-success-pushover-for-failures.md)
 
 This document explains how to configure Pushover notifications for the daily collection workflow monitoring.
 
 ## Overview
 
-The **Monitor Daily Collection** workflow automatically sends Pushover notifications when:
+The **Monitor Daily Collection** workflow runs `.github/scripts/report_run.py` after each daily collection run and every 6 hours as a safety net (ADR-0010):
 
-- ❌ Daily collection workflow **fails** (priority 1 - triggers sound)
-- ✅ Daily collection workflow **succeeds** (priority -1 - silent)
-- ⏳ Scheduled health check every 6 hours
+- every outcome becomes one record in the owner's records store; a routine success sends no push;
+- ❌ a failure **pages** (priority 1, `siren`) only when the run before it did not already page, so a failing streak pages once;
+- ⚠️ a cancellation pages the same way at priority 0;
+- ✅ the first success after a page sends a paired **"Recovered"** push (priority 0).
+
+The sections below on notification texts and triggers describe the 2025-12-03 behaviour and are kept for history; ADR-0010 is the current description. The Doppler setup is unchanged: `report_run.py` reads `PUSHOVER_APP_TOKEN` and `PUSHOVER_USER_KEY` from `crypto-marketcap-rank/prd` with `DOPPLER_TOKEN_CMR`, only when a push is due.
 
 ## Canonical Architecture (as of 2025-12-03)
 

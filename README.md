@@ -129,7 +129,7 @@ Collection → Build → Validate → Release
 | ------------------------ | ----------------- | --------------------------------------------- |
 | `daily-collection.yml`   | Daily 6:00 AM UTC | Collect data, build databases, create release |
 | `release.yml`            | Push to main/beta | Semantic versioning and changelog             |
-| `monitor-collection.yml` | Every 6 hours     | Health monitoring, Pushover alerts            |
+| `monitor-collection.yml` | After each run, every 6 hours | Records each outcome; Pushover on failure change and recovery (ADR-0010) |
 | `test-pushover.yml`      | Manual            | Test notification integration                 |
 
 ## API Quota Usage
