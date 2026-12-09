@@ -1,3 +1,10 @@
+## [3.0.3](https://github.com/terrylica/crypto-marketcap-rank/compare/v3.0.2...v3.0.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* DuckDB 2.0 Arrow API (collection down since 2026-10-22); notices to records, page on change ([#9](https://github.com/terrylica/crypto-marketcap-rank/issues/9)) ([5abbb2a](https://github.com/terrylica/crypto-marketcap-rank/commit/5abbb2a6f09f9c2f938c56eb01c9a19a8fb803ef)), closes [#702](https://github.com/terrylica/crypto-marketcap-rank/issues/702)
+
 ## [3.0.2](https://github.com/terrylica/crypto-marketcap-rank/compare/v3.0.1...v3.0.2) (2026-02-05)
 
 
