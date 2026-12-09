@@ -30,6 +30,7 @@ The owner's notice rule of 2026-12-06 applies to every scheduled job: routine su
 
 - No daily success push. The record and the collection run's page carry the outcome.
 - A failed collection pages once, not on every sweep, and its page names the failing step and the error.
+- One duplicate is possible: if `workflow_run` paged while the record could not be written, the first sweep that can write it pages again. A duplicate is preferred to a missed page, and it happens at most once per collection run.
 - Until the provider admits this workflow and the three variables are set, records are skipped with a warning; failures still page from `workflow_run`, and the sweep stays silent.
 - Disabling the provider, or narrowing its condition, cuts this writer off without touching the store's other writers.
 - `test-pushover.yml` is unchanged: it still sends a test notice on demand.
