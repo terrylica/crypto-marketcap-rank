@@ -1,5 +1,7 @@
 # Coin IDs Collection - COMPLETE ✅
 
+> **Historical (superseded 2026-12-11).** Rate limits, call counts and tool paths here are from November 2025. The `tools/` collectors it mentions were removed; the one collector is `src/collectors/coingecko_collector.py`, using a CoinGecko Demo key. Current policy: [ADR-0011](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md).
+
 **Date**: 2025-11-20
 **Status**: All 19,410 CoinGecko coin IDs successfully collected and organized
 

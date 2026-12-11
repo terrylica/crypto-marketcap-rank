@@ -2,7 +2,6 @@
 Cache Manager for SDK Downloads
 
 Local caching of downloaded DuckDB databases.
-Pattern copied from src/utils/checkpoint_manager.py (JSON caching patterns).
 
 GitHub Issue: https://github.com/terrylica/crypto-marketcap-rank/issues/1
 """

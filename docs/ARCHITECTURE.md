@@ -60,7 +60,7 @@
 ║                                                                           ║
 ║  CoinGecko API (/coins/markets)                                           ║
 ║       │                                                                   ║
-║       ▼  78 requests × 250 coins/page × 4s delay                          ║
+║       ▼  ~70 requests × 250 coins/page × 3s delay (Demo key, ADR-0011)    ║
 ║  ┌───────────┐    ┌───────────┐    ┌───────────┐    ┌───────────┐         ║
 ║  │  COLLECT  │───▶│   BUILD   │───▶│ VALIDATE  │───▶│  RELEASE  │         ║
 ║  ├───────────┤    ├───────────┤    ├───────────┤    ├───────────┤         ║
@@ -95,23 +95,18 @@ crypto-marketcap-rank/
 │   │   └── coingecko_collector.py
 │   ├── builders/                # Database builders
 │   │   ├── base_builder.py      # Abstract base class
-│   │   ├── build_duckdb.py      # DuckDB builder
-│   │   └── build_parquet.py     # Parquet builder
+│   │   └── build_duckdb.py      # DuckDB builder (Parquet export on demand)
 │   ├── schemas/                 # PyArrow Schema V2 definition
 │   │   └── crypto_rankings_schema.py
 │   ├── validators/              # Validation layer (5 rules)
-│   │   ├── schema_validator.py
-│   │   └── data_validator.py
-│   ├── utils/                   # Utilities
-│   │   ├── rate_limiter.py
-│   │   └── checkpoint_manager.py
-│   ├── config/                  # Configuration (empty)
+│   │   └── schema_validator.py
 │   ├── __init__.py              # Package version
 │   └── main.py                  # Entry point
 │
-├── tests/                       # Unit tests (9 tests)
-│   ├── test_checkpoint_manager.py  # 5 tests
-│   └── test_rate_limiter.py        # 4 tests
+├── tests/                       # moon run cmr:check runs unit/ and integration/
+│   ├── unit/                    # incl. test_coingecko_collector.py (ADR-0011)
+│   ├── integration/
+│   └── e2e/
 │
 ├── docs/                        # Documentation
 │   ├── architecture/decisions/  # ADRs (MADR format)
@@ -119,7 +114,7 @@ crypto-marketcap-rank/
 │   └── ARCHITECTURE.md          # This file
 │
 ├── data/                        # Data storage (gitignored)
-│   ├── raw/                     # Raw JSON from API
+│   ├── raw/                     # Raw JSON from API; raw/pages/<date>/ saved pages for resume (ADR-0011)
 │   ├── processed/               # Built databases
 │   ├── rankings/                # Rankings data
 │   ├── coin_ids/                # Coin ID lists
@@ -128,11 +123,7 @@ crypto-marketcap-rank/
 ├── schemas/                     # JSON schema definitions
 │   └── crypto-rankings-v2.schema.json
 │
-├── scripts/                     # Standalone scripts
-│   └── test_builders.py
-│
-├── tools/                       # Utility scripts (15 scripts)
-│   ├── collect_coingecko.py
+├── tools/                       # Utility scripts (research era)
 │   ├── merge_datasets.py
 │   └── validate_all.sh
 │
@@ -293,12 +284,12 @@ npm run release:dry
 
 ## API Usage
 
-| Metric          | Value                                  |
-| --------------- | -------------------------------------- |
-| Daily API Calls | 78 (⌈19,411 ÷ 250⌉ per page limit)     |
-| Monthly Usage   | ~2,340 calls (23% of 10,000 free tier) |
-| Rate Limiting   | 4s delay with API key                  |
-| Safety Margin   | 77% quota remaining                    |
+| Metric          | Value                                                                 |
+| --------------- | --------------------------------------------------------------------- |
+| Plan            | CoinGecko Demo (free): 100 calls/min, 10,000 credits/month (ADR-0011) |
+| Daily API Calls | about 70 (⌈`total` header ÷ 250⌉)                                     |
+| Monthly Usage   | about 2,100 credits (21% of 10,000)                                   |
+| Rate Limiting   | 3 s between requests; Retry-After or capped exponential backoff on 429 |
 
 ---
 

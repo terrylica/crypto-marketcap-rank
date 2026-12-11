@@ -4,25 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Goal:** Daily automated collection of comprehensive cryptocurrency market cap rankings for all 19,411+ CoinGecko coins.
+**Goal:** Daily automated collection of comprehensive cryptocurrency market cap rankings for every ranked CoinGecko coin (about 17,000 in December 2026).
 
 **Current Status:** Production-ready system with daily GitHub Actions automation.
 
-**Distribution:** DuckDB and Parquet databases via GitHub Releases (daily tags).
+**Distribution:** DuckDB databases via GitHub Releases (daily tags); Parquet on demand via `DuckDBBuilder.export_parquet()`.
 
 ## Architecture
 
 ```
 Collection → Build → Validate → Release
     ↓          ↓         ↓          ↓
-  78 API    2 formats  5 rules   Daily
+  ~70 API   DuckDB     5 rules   Daily
   calls     built      enforced   tags
 ```
 
 ### Technical Stack
 
-- **Collection**: Python + CoinGecko API (78 API calls/day)
-- **Databases**: DuckDB (primary), Parquet (analytics)
+- **Collection**: Python + CoinGecko Demo API key (about 70 calls/day; ADR-0011)
+- **Databases**: DuckDB (Parquet export on demand)
 - **Schema**: PyArrow Schema V2 (native DATE and BIGINT types)
 - **Validation**: Comprehensive validation layer (5 rules)
 - **CI/CD**: GitHub Actions (daily cron + manual trigger)
@@ -35,20 +35,18 @@ Collection → Build → Validate → Release
 crypto-marketcap-rank/
 ├── .github/workflows/      # CI/CD automation
 │   ├── daily-collection.yml  # Daily data collection + release
-│   └── ci.yml                # Continuous integration
+│   └── monitor-collection.yml # Records and failure pages (ADR-0010)
 ├── src/                    # Production code
 │   ├── collectors/         # CoinGecko API collector
-│   ├── builders/           # Database builders (DuckDB/Parquet)
+│   ├── builders/           # DuckDB builder (Parquet export)
 │   ├── schemas/            # PyArrow Schema V2 definition
 │   ├── validators/         # Comprehensive validation layer
-│   ├── utils/              # RateLimiter, CheckpointManager
 │   └── main.py             # Entry point
 ├── tests/                  # Unit tests
 ├── docs/                   # Architecture decisions & plans
 ├── data/                   # Data storage (gitignored)
-│   ├── raw/               # Raw JSON from API
-│   ├── processed/         # Built databases
-│   └── .checkpoints/      # Resume checkpoints
+│   ├── raw/               # Raw JSON from API (raw/pages/<date>/: saved pages for resume)
+│   └── processed/         # Built databases
 ├── logs/                   # Execution logs
 └── research/              # Historical research (archived)
 ```
@@ -102,31 +100,30 @@ All scripts include PEP 723 metadata at the top:
 ### Run Full Collection Pipeline
 
 ```bash
-# Run from repository root
-uv run src/main.py
+# Run from repository root; the key's source of truth is the self-custody vault (ADR-0011)
+vault run coingecko -- uv run src/main.py
+
+# Without a key (slow shared keyless pool, local only; refused under GitHub Actions)
+uv run src/main.py --keyless
+
+# Every tunable is a flag: --date, --keyless, --output-dir, --interval, --page-budget-minutes, --resume-max-age-hours
+uv run src/main.py --help
 ```
 
 This executes:
 
-1. CoinGecko API collection (78 paginated requests)
+1. CoinGecko API collection (about 70 pages of 250, count from the API's `total` header)
 2. DuckDB database build
-3. Parquet dataset build
-4. Comprehensive validation (5 rules)
+3. Comprehensive validation (5 rules)
 
 ### Run Individual Components
 
 ```bash
-# Collector only (saves raw JSON)
+# Collector only (saves raw JSON; same flags as src/main.py)
 uv run src/collectors/coingecko_collector.py
 
 # Build DuckDB from raw JSON
 uv run src/builders/build_duckdb.py data/raw/coingecko_rankings_2025-11-24.json
-
-# Build Parquet from raw JSON
-uv run src/builders/build_parquet.py data/raw/coingecko_rankings_2025-11-24.json
-
-# Validate existing database
-uv run src/validators/validator.py data/processed/crypto_rankings_2025-11-24.duckdb
 ```
 
 ### Run Tests
@@ -144,7 +141,7 @@ moon run cmr:fmt
 uv run pytest tests/ -v
 
 # Run specific test file
-uv run pytest tests/test_schema.py -v
+uv run pytest tests/unit/test_coingecko_collector.py -v
 ```
 
 ## Data Flow
@@ -153,11 +150,12 @@ uv run pytest tests/test_schema.py -v
 
 **CoinGecko API:**
 
-- Endpoint: `/coins/markets`
-- Pagination: 250 coins per page (API hard limit)
-- Total API calls: ⌈19,411 ÷ 250⌉ = 78
-- Rate limiting: 4s delay with API key, 20s without
-- Output: `data/raw/coingecko_rankings_YYYY-MM-DD.json`
+- Endpoint: `/coins/markets`, Demo key sent as the `x-cg-demo-api-key` header (ADR-0011)
+- Pagination: 250 coins per page (API hard limit); page count = ⌈`total` header ÷ 250⌉ (about 70)
+- Pacing: one request every 3 s with the key (20/min of the Demo plan's 100/min), 20 s keyless
+- Errors: 429 and `Throttled`, 403, 5xx and network errors wait (Retry-After when sent, else 30 s doubling to a 300 s cap, with jitter; never an immediate retry) within a 20-minute budget per page; 401 and other 4xx fail at once; a third 403 on a page fails as a block
+- Resume: each page is saved to `data/raw/pages/<date>/` as it arrives; a re-run for the same date resumes from the first missing page (pages older than 6 h are dropped), and the pages are removed once the combined file is written
+- Output: `data/raw/coingecko_rankings_YYYY-MM-DD_<timestamp>.json`
 
 ### Build Phase
 
@@ -169,13 +167,7 @@ uv run pytest tests/test_schema.py -v
 - Size: ~150-200 MB compressed
 - Features: Indexed (date, rank, coin_id), zero-copy Arrow integration
 
-**Parquet Builder:**
-
-- Input: Same raw JSON
-- Partitioning: Hive-style `year=YYYY/month=MM/day=DD/`
-- Output: `data/processed/crypto_rankings_YYYY-MM-DD.parquet/`
-- Compression: zstd level 3
-- Size: ~50-150 MB
+**Parquet export** (on demand, not built by the pipeline): `DuckDBBuilder.export_parquet()`
 
 ### Validation Phase
 
@@ -189,9 +181,10 @@ Comprehensive validation enforces 5 rules:
 
 ## API Quota Usage
 
-- **Daily API Calls**: 78 (⌈19,411 ÷ 250⌉ per page limit)
-- **Monthly Usage**: 2,340 calls (23% of 10,000 free tier limit)
-- **Safety Margin**: 77% quota remaining for errors/retries
+- **Plan**: CoinGecko Demo (free): 100 calls/min, 10,000 credits/month; only HTTP 200 responses use credits
+- **Daily API Calls**: about 70 (⌈`total` ÷ 250⌉)
+- **Monthly Usage**: about 2,100 credits (21% of 10,000)
+- **Key**: repository secret `COINGECKO_API_KEY`, a copy of the self-custody vault entry (scope `coingecko`, path `demo_api_key`); the collector fails when it is missing (ADR-0011)
 
 ## CI/CD Automation
 
@@ -203,25 +196,15 @@ Comprehensive validation enforces 5 rules:
 
 **Steps:**
 
-1. Run collection pipeline (`uv run src/main.py`)
-2. Validate databases (5-rule validation)
-3. Create GitHub Release (tag: `daily-YYYY-MM-DD`)
-4. Upload DuckDB and Parquet as release assets
+1. Decide the collection date once, in UTC; the collector and the release both use it (ADR-0011)
+2. Restore pages saved by a failed attempt the same day (`actions/cache`)
+3. Run collection pipeline (`uv run src/main.py --date <date>`), including the 5-rule validation
+4. On failure or cancellation, save the fetched pages for a re-run
+5. Create GitHub Release (tag: `daily-<date>`) with the DuckDB file
 
-**Manual Trigger:** Supports `workflow_dispatch` for on-demand collection
+**Manual Trigger:** `workflow_dispatch`, no inputs (the API has no history, so there is no backfill)
 
-### Continuous Integration
-
-**File:** `.github/workflows/ci.yml`
-
-**Triggers:** Pull requests to main branch
-
-**Checks:**
-
-- Lint code with ruff
-- Run unit tests with pytest
-
-**Note:** NO testing or linting in GitHub Actions per workspace policy (local-first development)
+**Note:** NO testing or linting in GitHub Actions per workspace policy (local-first development); the gate is `moon run cmr:check`
 
 ## Release Strategy
 
@@ -229,7 +212,7 @@ Comprehensive validation enforces 5 rules:
 
 - **Tag Pattern**: `daily-YYYY-MM-DD` (perpetual storage)
 - **Latest Tag**: Points to most recent release (`make_latest: true`)
-- **Contents**: DuckDB + Parquet for each collection date
+- **Contents**: DuckDB for each collection date
 - **Retention**: Perpetual (all daily releases kept indefinitely)
 
 ### Semantic Versioning
@@ -256,18 +239,17 @@ Comprehensive validation enforces 5 rules:
 
 ### Resume Capability
 
-All production collectors implement checkpointing:
+The collector saves each page to `data/raw/pages/<date>/` as it arrives (ADR-0011). A failure keeps them; the next run for the same date, local or a workflow re-run (through `actions/cache`), resumes from the first missing page. Pages older than 6 h (`--resume-max-age-hours`) are dropped so one snapshot does not span too long.
 
-- Save progress after each page
-- Store last successful timestamp
-- Allow restart from checkpoint
-- Checkpoint location: `data/.checkpoints/`
+### Data Licence (recorded risk)
+
+CoinGecko's API terms bar redistributing its data, on every plan below Enterprise. The owner chose to keep publishing the daily releases and recorded the risk in ADR-0011.
 
 ### Data Validation Rules
 
 Before accepting any data:
 
-- ✅ Row count verification (19,411+ coins)
+- ✅ Row count verification
 - ✅ Rank validation (no duplicates, all >= 1, max reasonable)
 - ✅ Duplicate detection (date, coin_id pairs)
 - ✅ NULL check on required fields
@@ -295,8 +277,8 @@ The `research/` directory contains historical API investigations:
 
 **Rationale:**
 
-- CoinGecko provides comprehensive coverage (19,411+ coins)
-- Free tier supports daily automation (78 API calls/day)
+- CoinGecko provides comprehensive coverage (about 17,000 ranked coins in December 2026)
+- The free Demo plan supports daily automation (about 70 API calls/day)
 - Real-time market cap data (not estimated)
 - Established reliability and data quality
 
@@ -304,9 +286,13 @@ The `research/` directory contains historical API investigations:
 
 ### Collection Failures
 
-**Symptom:** API rate limiting (429 errors)
+**Symptom:** `COINGECKO_API_KEY is not set`
 
-**Solution:** Collector auto-retries with exponential backoff (60s wait)
+**Solution:** Set the repository secret from the vault (ADR-0011). Locally: `vault run coingecko -- uv run src/main.py`, or `--keyless` for a slow test run
+
+**Symptom:** API rate limiting (429, `Throttled`) or 403
+
+**Solution:** The collector waits (Retry-After, else capped exponential backoff) within a 20-minute budget per page, then fails and keeps its pages; re-run the workflow the same day to resume. A third 403 on one page means an IP or key block
 
 ### Validation Failures
 
@@ -327,6 +313,8 @@ The `research/` directory contains historical API investigations:
 See `docs/architecture/decisions/` for detailed ADRs:
 
 - ADR-0002: CI/CD Daily Rankings Database
+- ADR-0010: Records for success, Pushover for failures
+- ADR-0011: CoinGecko Demo key, hardened collector, recorded data-licence risk
 - ADR-0007: GitHub Actions Prohibition of Testing and Linting
 
 ### Development Plans

@@ -5,6 +5,8 @@
 **Authors**: AI Assistant
 **Deciders**: Terry Li
 
+> **Amended 2026-12-11 by [ADR-0011](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md)**: the figures below are from 2025. CoinGecko's free Demo plan is now 100 calls/min and 10,000 calls/month, the keyless pool about 5 calls/min per IP; the collection needs about 70 calls (⌈`total` header ÷ 250⌉), not 78; it uses a Demo key sent as a header, and keeps and resumes pages instead of checkpoints. The free-tiers cost driver below is unchanged.
+
 ## Context and Problem Statement
 
 Need automated daily collection of comprehensive cryptocurrency market cap rankings (all 19,411 CoinGecko coins) with reliable distribution as queryable database artifacts. Current state has manual collection tools but no automation, no centralized database, and no public distribution mechanism.

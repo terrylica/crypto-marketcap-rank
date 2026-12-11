@@ -1,5 +1,7 @@
 # 🎉 FOUND: CoinGecko Current Rankings Endpoint!
 
+> **Historical (superseded 2026-12-11).** Rate limits, call counts and tool paths here are from November 2025. The `tools/` collectors it mentions were removed; the one collector is `src/collectors/coingecko_collector.py`, using a CoinGecko Demo key. Current policy: [ADR-0011](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md).
+
 **Your Question**: "Is there anywhere I can get the ranking? Current ranking or last couple days ranking? Market cap ranking of crypto with coin IDs?"
 
 **Answer**: ✅ **YES!** The `/coins/markets` endpoint gives you **current rankings** with coin IDs!
