@@ -19,7 +19,7 @@
 - ✅ Comprehensive validation (5 rules, zero duplicate/null data)
 - ✅ Production monitoring and error handling
 
-**Data Source**: CoinGecko API (19,400+ ranked coins, 78 API calls/day)
+**Data Source**: CoinGecko API, free Demo key (about 17,000 ranked coins and 70 API calls/day in December 2026; ADR-0011)
 
 ---
 
@@ -28,7 +28,7 @@
 ```
 Collection → Build → Validate → Release
     ↓          ↓         ↓          ↓
-  78 API    2 formats  5 rules   Daily
+  ~70 API   DuckDB     5 rules   Daily
   calls     built      enforced   tags
 ```
 
@@ -85,12 +85,12 @@ gh release download daily-2025-11-24 -p "*.duckdb" -D ./data/
 
 ## API Usage
 
-| Metric          | Value                                  |
-| --------------- | -------------------------------------- |
-| Daily API Calls | 78 (⌈19,411 ÷ 250⌉ per page limit)     |
-| Monthly Usage   | ~2,340 calls (23% of 10,000 free tier) |
-| Rate Limiting   | 4s delay with API key                  |
-| Safety Margin   | 77% quota remaining for errors/retries |
+| Metric          | Value                                                                 |
+| --------------- | --------------------------------------------------------------------- |
+| Plan            | CoinGecko Demo (free): 100 calls/min, 10,000 credits/month (ADR-0011) |
+| Daily API Calls | about 70 (⌈`total` header ÷ 250⌉)                                     |
+| Monthly Usage   | about 2,100 credits (21% of 10,000)                                   |
+| Rate Limiting   | 3 s between requests; Retry-After or capped exponential backoff on 429 |
 
 ---
 

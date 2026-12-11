@@ -1,5 +1,7 @@
 # CoinGecko API: Can It Return Historical Rank Directly?
 
+> **Historical (superseded 2026-12-11).** Rate limits, call counts and tool paths here are from November 2025. The `tools/` collectors it mentions were removed; the one collector is `src/collectors/coingecko_collector.py`, using a CoinGecko Demo key. Current policy: [ADR-0011](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md).
+
 **Question**: If we have coin ID + date, can CoinGecko API directly return the rank on that day?
 
 **Answer**: ❌ **NO** - CoinGecko's free tier API **cannot** directly return historical rank for a specific coin on a specific date.

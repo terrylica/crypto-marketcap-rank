@@ -79,20 +79,16 @@ wheels = [
 
 [[package]]
 name = "crypto-marketcap-rank"
-version = "3.0.2"
+version = "3.0.3"
 source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
     { name = "pandas" },
     { name = "pyarrow" },
-    { name = "python-dateutil" },
     { name = "requests" },
 ]
 
 [package.optional-dependencies]
-collection = [
-    { name = "python-dateutil" },
-]
 dev = [
     { name = "pytest" },
     { name = "ruff" },
@@ -109,12 +105,10 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=15.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
-    { name = "python-dateutil", specifier = ">=2.8.0" },
-    { name = "python-dateutil", marker = "extra == 'collection'", specifier = ">=2.8.0" },
     { name = "requests", specifier = ">=2.31.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
 ]
-provides-extras = ["dev", "collection"]
+provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.0.1" }]

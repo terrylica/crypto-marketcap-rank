@@ -2,15 +2,11 @@ name: Daily Cryptocurrency Rankings Collection
 
 on:
   schedule:
-    # Run daily at 6:00 AM UTC
+    # Run daily at 6:00 AM UTC (GitHub may start it hours late; the date is decided when the job starts)
     - cron: '0 6 * * *'
+  # Manual trigger. There is no date input: /coins/markets returns only the current snapshot, so a
+  # past date would label today's data with the wrong day (ADR-0011).
   workflow_dispatch:
-    # Allow manual triggering
-    inputs:
-      date:
-        description: 'Collection date (YYYY-MM-DD, defaults to today)'
-        required: false
-        type: string
 
 # GitHub Issue: https://github.com/terrylica/crypto-marketcap-rank/issues/5
 env:
@@ -20,7 +16,11 @@ jobs:
   collect-and-build:
     name: Collect & Build Databases
     runs-on: ubuntu-latest
-    timeout-minutes: 360  # 6 hours max
+    # A normal keyed collection takes about 5 min. Each page may wait up to 20 min on rate limits
+    # before the collector fails by itself (ADR-0011); this bound only catches a hang.
+    timeout-minutes: 120
+    outputs:
+      date: ${{ steps.date.outputs.date }}
 
     steps:
       - name: Checkout repository
@@ -37,16 +37,34 @@ jobs:
       - name: Install dependencies
         run: uv sync --extra dev
 
+      # Decided once, in UTC, and passed to the collector and to the release job, so the data, the
+      # database and the release tag carry the same date even when the run crosses midnight.
+      - name: Decide collection date
+        id: date
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      # Pages a failed or cancelled attempt fetched earlier the same day (saved by the step below);
+      # the collector resumes from the first missing page and drops pages older than 6 h.
+      - name: Restore pages saved by an earlier attempt
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/pages
+          key: coingecko-pages-${{ steps.date.outputs.date }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: coingecko-pages-${{ steps.date.outputs.date }}-
+
       - name: Run collection and build
         env:
+          # CoinGecko Demo key (ADR-0011). Required: the collector fails when it is empty.
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
-        run: |
-          DATE="${{ github.event.inputs.date || '' }}"
-          if [ -z "$DATE" ]; then
-            uv run src/main.py
-          else
-            uv run src/main.py "$DATE"
-          fi
+          COLLECTION_DATE: ${{ steps.date.outputs.date }}
+        run: uv run src/main.py --date "$COLLECTION_DATE"
+
+      - name: Save fetched pages for a re-run
+        if: failure() || cancelled()
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw/pages
+          key: coingecko-pages-${{ steps.date.outputs.date }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload DuckDB artifact
         if: success()
@@ -55,15 +73,6 @@ jobs:
           name: duckdb-database
           path: data/processed/*.duckdb
           retention-days: 7
-
-      - name: Get collection date
-        id: get-date
-        run: |
-          DATE="${{ github.event.inputs.date || '' }}"
-          if [ -z "$DATE" ]; then
-            DATE=$(date +%Y-%m-%d)
-          fi
-          echo "date=$DATE" >> $GITHUB_OUTPUT
 
   publish-release:
     name: Publish GitHub Release
@@ -83,24 +92,15 @@ jobs:
         with:
           path: artifacts/
 
-      - name: Get collection date
-        id: get-date
-        run: |
-          DATE="${{ github.event.inputs.date || '' }}"
-          if [ -z "$DATE" ]; then
-            DATE=$(date +%Y-%m-%d)
-          fi
-          echo "date=$DATE" >> $GITHUB_OUTPUT
-
       - name: Create or update release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: daily-${{ steps.get-date.outputs.date }}
-          name: "Daily Rankings ${{ steps.get-date.outputs.date }}"
+          tag_name: daily-${{ needs.collect-and-build.outputs.date }}
+          name: "Daily Rankings ${{ needs.collect-and-build.outputs.date }}"
           body: |
             # Cryptocurrency Market Cap Rankings
 
-            **Collection Date:** ${{ steps.get-date.outputs.date }}
+            **Collection Date:** ${{ needs.collect-and-build.outputs.date }}
             **Generated:** ${{ github.event.repository.updated_at }}
 
             ## Download
@@ -111,7 +111,7 @@ jobs:
 
             ```python
             import duckdb
-            con = duckdb.connect('crypto_rankings_${{ steps.get-date.outputs.date }}.duckdb')
+            con = duckdb.connect('crypto_rankings_${{ needs.collect-and-build.outputs.date }}.duckdb')
             con.execute("SELECT * FROM rankings ORDER BY rank LIMIT 10").df()
             ```
 
@@ -129,7 +129,7 @@ jobs:
             ```
 
             ---
-            *Automated daily collection via GitHub Actions*
+            *Data provided by [CoinGecko](https://www.coingecko.com/en/api). Automated daily collection via GitHub Actions.*
           files: |
             artifacts/duckdb-database/*.duckdb
           draft: false
@@ -139,4 +139,4 @@ jobs:
       - name: Notify on failure
         if: failure()
         run: |
-          echo "::error::Daily collection failed for ${{ steps.get-date.outputs.date }}"
+          echo "::error::Daily collection failed for ${{ needs.collect-and-build.outputs.date }}"

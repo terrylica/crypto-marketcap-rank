@@ -2,119 +2,91 @@
 # /// script
 # dependencies = [
 #   "requests>=2.31.0",
-#   "python-dateutil>=2.8.0",
 #   "duckdb>=1.5.0",
 #   "pyarrow>=15.0.0",
 #   "pandas>=2.0.0",
 # ]
 # ///
 """
-Main Entry Point - Daily Cryptocurrency Rankings Collection
+Main entry point: daily cryptocurrency rankings collection.
 
-Orchestrates:
-1. Data collection (CoinGecko API)
-2. Database building (DuckDB)
-3. Validation (quality checks)
+1. Collect every ranked coin from CoinGecko (src/collectors/coingecko_collector.py, ADR-0011)
+2. Build and validate the DuckDB database
 
-Note: Parquet export is available on-demand via DuckDBBuilder.export_parquet()
+Parquet export is available on demand via DuckDBBuilder.export_parquet().
 
-Adheres to SLO:
-- Availability: Checkpoint-based resume
-- Correctness: Validate each step, raise on errors
-- Observability: Progress logging, metrics tracking
+Usage:
+    uv run src/main.py [--date YYYY-MM-DD] [--keyless] [...]   (see --help)
+
+The daily workflow decides the date once, in UTC, and passes it with --date, so the data, the
+database and the release tag carry the same date even when a run crosses midnight.
 
 GitHub Issue: https://github.com/terrylica/crypto-marketcap-rank/issues/5
 """
 
+import argparse
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 
 from builders.base_builder import BuildError
 from builders.build_duckdb import DuckDBBuilder
-from collectors.coingecko_collector import CoinGeckoCollector, CollectionError
+from collectors.coingecko_collector import CollectionError, add_arguments, collector_from_args
 
 
-def main(date: str | None = None):
-    """
-    Main pipeline: collect → build → validate.
+def main(argv: list[str] | None = None) -> int:
+    """Collect, build and validate. Returns the process exit code."""
+    parser = argparse.ArgumentParser(description="Collect CoinGecko rankings and build the DuckDB database.")
+    add_arguments(parser)
+    args = parser.parse_args(argv)
 
-    Args:
-        date: Collection date (YYYY-MM-DD). Defaults to today.
-
-    Returns:
-        None. Exits with status code 0 on success, 1 on error.
-
-    Raises:
-        CollectionError: If data collection fails.
-        BuildError: If database building fails.
-    """
-    if date is None:
-        date = datetime.now().strftime("%Y-%m-%d")
+    try:
+        collector, date = collector_from_args(args)
+    except (CollectionError, ValueError) as e:
+        print(f"❌ {e}")
+        return 1
 
     print(f"{'=' * 80}")
     print("Crypto Market Cap Rankings - Daily Collection")
     print(f"{'=' * 80}")
     print(f"Date: {date}")
-    print(f"Start time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"Start time: {datetime.now(UTC):%Y-%m-%d %H:%M:%SZ}")
     print(f"{'=' * 80}\n")
 
-    # Step 1: Collect data
     print("STEP 1: Data Collection")
     print("-" * 80)
-
     try:
-        collector = CoinGeckoCollector()
         raw_file = collector.collect_all_coins(date=date)
-        print(f"✅ Collection complete: {raw_file}\n")
-
     except CollectionError as e:
         print(f"❌ Collection failed: {e}")
-        sys.exit(1)
+        return 1
+    print(f"✅ Collection complete: {raw_file}\n")
 
-    # Step 2: Build databases
     print("\nSTEP 2: Database Building")
     print("-" * 80)
-
-    built_files = {}
-
-    # Build DuckDB
     try:
-        print("\n2a. Building DuckDB...")
-        duckdb_builder = DuckDBBuilder()
-        duckdb_file = duckdb_builder.build(raw_file)
-        duckdb_builder.validate(duckdb_file)
-        built_files["duckdb"] = duckdb_file
-        print(f"✅ DuckDB complete: {duckdb_file}")
-
+        builder = DuckDBBuilder()
+        duckdb_file = builder.build(raw_file)
+        builder.validate(duckdb_file)
     except BuildError as e:
         print(f"❌ DuckDB build failed: {e}")
-        sys.exit(1)
+        return 1
+    print(f"✅ DuckDB complete: {duckdb_file}")
 
-    # Step 3: Summary
     print(f"\n{'=' * 80}")
     print("✅ Pipeline Complete!")
     print(f"{'=' * 80}")
     print(f"Date: {date}")
-    print(f"End time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"End time: {datetime.now(UTC):%Y-%m-%d %H:%M:%SZ}")
     print("\nOutput files:")
     print(f"  Raw JSON:  {raw_file}")
-    print(f"  DuckDB:    {built_files['duckdb']} ({built_files['duckdb'].stat().st_size / (1024 * 1024):.1f} MB)")
-    print("\nNote: Use DuckDBBuilder.export_parquet() to export Parquet on-demand")
+    print(f"  DuckDB:    {duckdb_file} ({duckdb_file.stat().st_size / (1024 * 1024):.1f} MB)")
     print(f"{'=' * 80}\n")
+    return 0
 
 
 if __name__ == "__main__":
-    # Parse command-line arguments
-    date = sys.argv[1] if len(sys.argv) > 1 else None
-
     try:
-        main(date=date)
+        sys.exit(main())
     except KeyboardInterrupt:
         print("\n\n⚠️  Pipeline interrupted by user")
         sys.exit(130)
-    except (CollectionError, BuildError, OSError, ValueError, RuntimeError) as e:
-        print(f"\n\n❌ Pipeline failed with error: {e}")
-        import traceback
-
-        traceback.print_exc()
-        sys.exit(1)

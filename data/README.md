@@ -1,5 +1,7 @@
 # Data Directory - Cryptocurrency Market Cap Rankings
 
+> **Historical (superseded 2026-12-11).** Rate limits, call counts and tool paths here are from November 2025. The `tools/` collectors it mentions were removed; the one collector is `src/collectors/coingecko_collector.py`, using a CoinGecko Demo key. Current policy: [ADR-0011](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md).
+
 **Purpose**: Centralized storage for all cryptocurrency data collected from CoinGecko API
 
 **Last Updated**: 2025-11-20

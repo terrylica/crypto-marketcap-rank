@@ -2,15 +2,15 @@
 
 [![Daily Collection](https://github.com/terrylica/crypto-marketcap-rank/actions/workflows/daily-collection.yml/badge.svg)](https://github.com/terrylica/crypto-marketcap-rank/actions/workflows/daily-collection.yml)
 
-Daily automated collection of comprehensive cryptocurrency market cap rankings for all 19,411+ CoinGecko coins. Distributed as queryable database artifacts via GitHub Releases.
+Daily automated collection of comprehensive cryptocurrency market cap rankings for every ranked CoinGecko coin (about 17,000 in December 2026). Distributed as queryable database artifacts via GitHub Releases. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
 
 ## Features
 
-- **Complete Coverage**: All 19,411+ ranked cryptocurrencies
-- **Daily Updates**: Automated collection at 6:00 AM UTC
+- **Complete Coverage**: Every ranked cryptocurrency CoinGecko lists
+- **Daily Updates**: Automated collection, scheduled at 6:00 AM UTC (GitHub may start it later)
 - **Multiple Formats**: DuckDB (SQL queries), Parquet (ClickHouse/analytics)
 - **Schema V2**: PyArrow native types with comprehensive validation
-- **Zero Cost**: Operates within free tiers (GitHub Actions + CoinGecko API)
+- **Zero Cost**: Operates within free tiers (GitHub Actions + CoinGecko's free Demo plan)
 - **Public Dataset**: Research-ready, freely downloadable
 - **Production Quality**: Validated, versioned, and continuously monitored
 
@@ -110,13 +110,13 @@ print(df)
 ```
 Collection → Build → Validate → Release
     ↓          ↓         ↓          ↓
-  78 API    2 formats  5 rules   Daily
+  ~70 API   DuckDB     5 rules   Daily
   calls     built      enforced   tags
 ```
 
 ### Technical Stack
 
-- **Collection**: Python + CoinGecko API (78 API calls/day)
+- **Collection**: Python + CoinGecko Demo API key (about 70 calls/day; ADR-0011)
 - **Databases**: DuckDB, Parquet (PyArrow Schema V2)
 - **Validation**: Comprehensive schema validation (5 rules: schema conformance, duplicates, nulls, ranges, values)
 - **CI/CD**: GitHub Actions (4 workflows)
@@ -134,9 +134,10 @@ Collection → Build → Validate → Release
 
 ## API Quota Usage
 
-- **Daily API Calls**: 78 (⌈19,411 ÷ 250⌉ per page limit)
-- **Monthly Usage**: 2,340 calls (23% of 10,000 free tier limit)
-- **Safety Margin**: 77% quota remaining for errors/retries
+- **Plan**: CoinGecko Demo (free): 100 calls/min, 10,000 credits/month; only HTTP 200 responses use credits
+- **Daily API Calls**: about 70 (⌈`total` header ÷ 250⌉), one every 3 s
+- **Monthly Usage**: about 2,100 credits (21% of 10,000)
+- **Rate limits**: 429 and 403 responses wait (Retry-After, else capped exponential backoff) and never discard fetched pages; a re-run the same day resumes (ADR-0011)
 
 ## Development
 
@@ -156,11 +157,14 @@ cd crypto-marketcap-rank
 # Install dependencies
 uv sync --extra dev
 
-# Run tests
-uv run pytest tests/ -v
+# Local quality gate (format, lint, unit and integration tests; offline)
+moon run cmr:check
 
-# Run collection locally
-uv run src/main.py
+# Run collection locally: needs a CoinGecko Demo key in COINGECKO_API_KEY
+COINGECKO_API_KEY=... uv run src/main.py
+
+# Without a key (slow shared keyless pool; refused under GitHub Actions)
+uv run src/main.py --keyless
 ```
 
 ### Project Structure
@@ -169,20 +173,18 @@ uv run src/main.py
 crypto-marketcap-rank/
 ├── .github/workflows/      # CI/CD automation
 │   ├── daily-collection.yml  # Daily data collection + release
-│   └── ci.yml                # Continuous integration
+│   └── monitor-collection.yml # Records and failure pages (ADR-0010)
 ├── src/                    # Production code
 │   ├── collectors/         # CoinGecko API collector
 │   ├── builders/           # Database builders (DuckDB/Parquet)
 │   ├── schemas/            # PyArrow Schema V2 definition
 │   ├── validators/         # Comprehensive validation layer
-│   ├── utils/              # RateLimiter, CheckpointManager
 │   └── main.py             # Entry point
 ├── tests/                  # Unit tests
 ├── docs/                   # Architecture decisions & plans
 ├── data/                   # Data storage (gitignored)
-│   ├── raw/               # Raw JSON from API
-│   ├── processed/         # Built databases
-│   └── .checkpoints/      # Resume checkpoints
+│   ├── raw/               # Raw JSON from API (raw/pages/<date>/: saved pages for resume)
+│   └── processed/         # Built databases
 └── logs/                   # Execution logs
 ```
 
@@ -193,7 +195,7 @@ crypto-marketcap-rank/
 - **Tag Pattern**: `daily-YYYY-MM-DD` (perpetual storage)
 - **Latest Tag**: Points to most recent release (`make_latest: true`)
 - **Updated**: Daily at 6:00 AM UTC
-- **Contents**: DuckDB + Parquet for each collection date
+- **Contents**: DuckDB for each collection date (Parquet: export it with DuckDB, below)
 - **Retention**: Perpetual (all daily releases kept indefinitely)
 
 ### Example
@@ -211,7 +213,7 @@ curl -sL https://api.github.com/repos/terrylica/crypto-marketcap-rank/releases/l
 
 ### Automated Validation
 
-- ✅ Row count verification (19,411+ coins)
+- ✅ Row count verification
 - ✅ Rank sequence validation (1 to N, no gaps)
 - ✅ Duplicate detection (date, rank pairs)
 - ✅ NULL check on required fields
@@ -290,7 +292,7 @@ MIT License - see LICENSE file for details.
 
 ## Acknowledgments
 
-- Data source: [CoinGecko API](https://www.coingecko.com/api)
+- Data provided by [CoinGecko](https://www.coingecko.com/en/api) (free Demo plan). CoinGecko's API terms restrict redistribution; see [ADR-0011](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md)
 - Inspired by [hikeratlas/qrank](https://github.com/hikeratlas/qrank)
 - Built with: DuckDB, PyArrow, GitHub Actions
 
@@ -303,6 +305,8 @@ See [Architecture Decisions](/docs/architecture/decisions/) for detailed ADRs:
 - [ADR-0003: Schema V2 Migration - PyArrow Native Types](/docs/architecture/decisions/0003-schema-v2-migration.md)
 - [ADR-0008: Repository Housekeeping and Standards Compliance](/docs/architecture/decisions/0008-repository-housekeeping.md)
 - [ADR-0009: Documentation Rectification](/docs/architecture/decisions/0009-documentation-rectification.md)
+- [ADR-0010: Records for Success, Pushover for Failures and Recoveries](/docs/architecture/decisions/0010-records-for-success-pushover-for-failures.md)
+- [ADR-0011: CoinGecko Demo Key, Hardened Collector, Recorded Data-Licence Risk](/docs/architecture/decisions/0011-coingecko-demo-key-and-hardened-collector.md)
 
 ## Support
 
