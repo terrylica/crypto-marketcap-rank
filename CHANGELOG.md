@@ -1,3 +1,10 @@
+## [3.0.4](https://github.com/terrylica/crypto-marketcap-rank/compare/v3.0.3...v3.0.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **collector:** Demo key, rate-limit handling, resume (ADR-0011) ([#10](https://github.com/terrylica/crypto-marketcap-rank/issues/10)) ([8cbabec](https://github.com/terrylica/crypto-marketcap-rank/commit/8cbabecef59926e7ee0351e209694d88f87e6013))
+
 ## [3.0.3](https://github.com/terrylica/crypto-marketcap-rank/compare/v3.0.2...v3.0.3) (2026-12-09)
 
 
